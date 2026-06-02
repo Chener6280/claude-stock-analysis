@@ -3,8 +3,9 @@
 本仓库整合了 Claude Code 的 A 股股票深度分析工具，包含：
 
 - **stock-analysis** — Claude Code 自定义命令，用于生成个股深度研报（PPT / Word / PDF 三格式输出）
+  - 新增：Kronos AI 技术分析与预测、筹码分布分析、策略回测验证、择时信号（RSRS/QRS/HT/HHT+ML）、行为金融因子
 - **a-stock-data** — Claude Code Skill，A股全栈数据工具包，覆盖行情/研报/信号/新闻/财务/公告六层数据源
-- **tools/** — 配套工具脚本（防弹窗环境、Markdown 转 PPT/Word/PDF、字体隔离）
+- **tools/** — 配套工具脚本（防弹窗环境、Markdown 转 PPT/Word/PDF、字体隔离、择时信号、筹码分析、行为金融因子、Kronos AI 预测、回测框架）
 
 ## 快速安装
 
@@ -21,7 +22,10 @@ cd claude-stock-analysis
 ### 1. 安装 Python 依赖
 
 ```bash
-pip install weasyprint markdown python-pptx python-docx mootdx akshare requests pandas stockstats --break-system-packages
+pip install weasyprint markdown python-pptx python-docx mootdx akshare requests pandas stockstats numpy scikit-learn --break-system-packages
+
+# 如需使用 Kronos AI 预测，还需安装 torch（根据 CUDA 版本选择）
+# pip install torch torchvision
 ```
 
 ### 2. 复制 Claude Code 配置
@@ -103,7 +107,24 @@ Claude 会自动：
 │   ├── docx_to_pdf.py             # Word → PDF（无弹窗）
 │   ├── md_to_pdf.py               # Markdown → PDF（备用）
 │   ├── anti_popup.py              # 弹窗拦截辅助
-│   └── fonts.conf                 # fontconfig 隔离配置
+│   ├── fonts.conf                 # fontconfig 隔离配置
+│   ├── rsrs_signal.py             # RSRS 择时信号（光大证券）
+│   ├── qrs_signal.py              # QRS 改进版 RSRS（中金公司）
+│   ├── ht_signal.py               # HT 希尔伯特变换信号（招商证券）
+│   ├── hht_ml_signal.py           # HHT+ML 择时信号（招商证券）
+│   ├── timing_signals_summary.py  # 择时信号汇总（RSRS/QRS/HT 共识）
+│   ├── chip_factor.py             # 筹码分布因子（广发证券 ASR/CYQK_C/CKDW/PRP）
+│   ├── chip_distribution_fetcher.py # 筹码分布数据获取
+│   ├── behavior_factors.py        # 行为金融因子（球队硬币/STR/STV）
+│   ├── kronos_stock_predict.py    # Kronos AI 预测（AAAI 2026）
+│   ├── enhanced_sentiment_fetcher.py # 增强舆情获取
+│   ├── collect_structured_enhanced.py # 增强结构化数据采集
+│   ├── backtest_strategy.py       # 回测策略框架
+│   ├── backtest_runner.py         # 回测执行器
+│   ├── backtest_brokerage.py      # 回测经纪商模拟
+│   ├── backtest_portfolio.py      # 回测组合管理
+│   ├── backtest_datafeed.py       # 回测数据喂入
+│   └── backtest_analyzer.py       # 回测绩效分析
 ├── install.sh                     # 一键安装脚本
 └── README.md                      # 本文件
 ```
@@ -129,10 +150,12 @@ cd claude-stock-analysis
 
 - 行情：mootdx、腾讯财经 API
 - 研报：东方财富 reportapi、akshare、iwencai
-- 信号：同花顺热点/北向、百度股市通、龙虎榜
+- 信号：同花顺热点/北向、百度股市通、龙虎榜、RSRS/QRS/HT/HHT+ML 择时、筹码分布因子、行为金融因子
 - 新闻：akshare、财联社
 - 财务：mootdx finance、F10
 - 公告：巨潮 cninfo
+- AI 预测：Kronos 金融 K 线基础模型（需自行安装 Kronos 项目）
+- 回测：内置多策略历史回测框架（MA金叉/KDJ/布林带/量能突破/缠论）
 
 ## License
 
