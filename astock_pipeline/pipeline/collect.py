@@ -52,6 +52,8 @@ def collect_all(
             market=options.market,
             offline=options.offline,
             force_refresh=options.force_refresh,
+            timeout=options.http_timeout,
+            use_system_proxy=options.use_system_proxy,
         )
         raw_files.append(save_source_result(result, paths["raw"], result.meta.source))
 

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import requests
 from typing import Optional
 
 from astock_pipeline.collectors.base import failed_result, make_result, skipped_result
+from astock_pipeline.http_client import get
 from astock_pipeline.schemas.base import SourceResult
 
 SOURCE = "eastmoney_reports"
@@ -14,6 +14,7 @@ def collect(
     name: Optional[str] = None,
     timeout: int = 10,
     offline: bool = False,
+    use_system_proxy: Optional[bool] = None,
     **_: object,
 ) -> SourceResult:
     if offline:
@@ -28,16 +29,17 @@ def collect(
             "sortTypes": -1,
             "filter": f'(SECURITY_CODE="{code}")',
         }
-        response = requests.get(
+        response = get(
             "https://datacenter-web.eastmoney.com/api/data/v1/get",
             params=params,
             timeout=timeout,
+            use_system_proxy=use_system_proxy,
         )
-        response.raise_for_status()
         payload = response.json()
-        rows = payload.get("result", {}).get("data", []) or []
+        result = payload.get("result") or {}
+        rows = result.get("data", []) or []
         status = "success" if rows else "partial"
-        warnings = [] if rows else ["no research reports returned"]
+        warnings = [] if rows else ["eastmoney returned an empty result"]
         return make_result(SOURCE, code, name, status, data={"items": rows}, warnings=warnings)
     except Exception as exc:
         return failed_result(SOURCE, code, name, exc)

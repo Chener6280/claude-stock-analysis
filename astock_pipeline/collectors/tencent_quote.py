@@ -3,9 +3,8 @@ from __future__ import annotations
 import re
 from typing import Optional, Union
 
-import requests
-
 from astock_pipeline.collectors.base import failed_result, make_result, skipped_result
+from astock_pipeline.http_client import get
 from astock_pipeline.schemas.base import SourceResult
 
 SOURCE = "tencent_quote"
@@ -52,14 +51,18 @@ def collect(
     name: Optional[str] = None,
     timeout: int = 10,
     offline: bool = False,
+    use_system_proxy: Optional[bool] = None,
     **_: object,
 ) -> SourceResult:
     if offline:
         return skipped_result(SOURCE, code, name, "offline mode enabled")
     try:
         secid = f"{_market_prefix(code)}{code}"
-        response = requests.get(f"https://qt.gtimg.cn/q={secid}", timeout=timeout)
-        response.raise_for_status()
+        response = get(
+            f"https://qt.gtimg.cn/q={secid}",
+            timeout=timeout,
+            use_system_proxy=use_system_proxy,
+        )
         text = response.content.decode("gbk", errors="replace")
         data = _parse_payload(text, code)
         if not data.get("last_price"):

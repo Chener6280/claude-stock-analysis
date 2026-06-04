@@ -11,6 +11,8 @@ class PipelineOptions:
     skip_backtest: bool = False
     offline: bool = False
     force_refresh: bool = False
+    use_system_proxy: bool = False
+    http_timeout: int = 10
 
 
 @dataclass(frozen=True)

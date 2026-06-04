@@ -33,6 +33,23 @@ python3 -m pip install -r requirements-kronos.txt
 python3 -m astock_pipeline run --code 600519 --name 贵州茅台 --output ~/stock/贵州茅台 --skip-kronos
 ```
 
+如果你连接了 VPN，国内行情和研报接口可能会被系统代理带偏。v0.2 默认让 A 股国内数据源绕过系统代理；如需显式控制：
+
+```bash
+# 推荐：连着 VPN 时也让 A 股接口直连
+ASTOCK_USE_SYSTEM_PROXY=0 python3 -m astock_pipeline run --code 600519 --name 贵州茅台 --skip-kronos
+
+# 如你的网络必须通过代理访问外网，则改为继承系统代理
+python3 -m astock_pipeline run --code 600519 --name 贵州茅台 --skip-kronos --use-system-proxy
+```
+
+也可以在 `.env` 或 shell 中设置：
+
+- `ASTOCK_USE_SYSTEM_PROXY=0`：不继承 `HTTP_PROXY/HTTPS_PROXY/ALL_PROXY`
+- `ASTOCK_USE_SYSTEM_PROXY=1`：继承系统代理
+- `ASTOCK_PROXY_URL=http://127.0.0.1:7890`：手动指定代理，仅在 `ASTOCK_USE_SYSTEM_PROXY=1` 时使用
+- `ASTOCK_HTTP_TIMEOUT=10`、`ASTOCK_HTTP_RETRIES=2`：控制超时和重试
+
 也可以分阶段运行：
 
 ```bash

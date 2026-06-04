@@ -24,6 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--skip-backtest", action="store_true")
         sub.add_argument("--offline", action="store_true")
         sub.add_argument("--force-refresh", action="store_true")
+        sub.add_argument("--use-system-proxy", action="store_true")
+        sub.add_argument("--http-timeout", type=int, default=10)
     return parser
 
 
@@ -40,6 +42,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         skip_backtest=args.skip_backtest,
         offline=args.offline,
         force_refresh=args.force_refresh,
+        use_system_proxy=args.use_system_proxy,
+        http_timeout=args.http_timeout,
     )
     if args.command == "collect":
         summary = collect_all(args.code, args.name, output_dir, options)
