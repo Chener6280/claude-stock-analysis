@@ -35,7 +35,7 @@ class StrategyBase:
         """
         raise NotImplementedError
 
-    def buy(self, context, quantity: int):
+    def buy(self, context, slice, quantity: int):
         """买入指令"""
         symbol = context.symbol
         price = slice.close
@@ -49,7 +49,7 @@ class StrategyBase:
             )
         return False
 
-    def sell(self, context, quantity: int):
+    def sell(self, context, slice, quantity: int):
         """卖出指令"""
         symbol = context.symbol
         price = slice.close
@@ -63,12 +63,12 @@ class StrategyBase:
             )
         return False
 
-    def sell_all(self, context):
+    def sell_all(self, context, slice):
         """清仓"""
         symbol = context.symbol
         pos = context.portfolio.get_position(symbol)
         if pos.available > 0:
-            return self.sell(context, pos.available)
+            return self.sell(context, slice, pos.available)
         return False
 
 
@@ -103,10 +103,10 @@ class RSRS_Strategy(StrategyBase):
         if z > self.upper and pos.available <= 0:
             # 买入信号
             target_qty = self._calc_position(context, 0.95)
-            self.buy(context, target_qty)
+            self.buy(context, slice, target_qty)
         elif z < self.lower and pos.available > 0:
             # 卖出信号
-            self.sell_all(context)
+            self.sell_all(context, slice)
 
     def _calc_position(self, context, pct: float) -> int:
         """按资金比例计算买入股数（100整数倍）"""
@@ -142,9 +142,9 @@ class QRS_Strategy(StrategyBase):
         pos = context.portfolio.get_position(symbol)
         if latest_signal > 0.7 and pos.available <= 0:
             target_qty = self._calc_position(context, 0.95)
-            self.buy(context, target_qty)
+            self.buy(context, slice, target_qty)
         elif latest_signal < -0.7 and pos.available > 0:
-            self.sell_all(context)
+            self.sell_all(context, slice)
 
     def _calc_position(self, context, pct: float) -> int:
         price = context.get_price(context.symbol)
@@ -178,9 +178,9 @@ class HT_Strategy(StrategyBase):
         pos = context.portfolio.get_position(symbol)
         if signal == 1 and pos.available <= 0:
             target_qty = self._calc_position(context, 0.95)
-            self.buy(context, target_qty)
+            self.buy(context, slice, target_qty)
         elif signal == 0 and pos.available > 0:
-            self.sell_all(context)
+            self.sell_all(context, slice)
 
     def _calc_position(self, context, pct: float) -> int:
         price = context.get_price(context.symbol)
@@ -212,10 +212,10 @@ class Chip_Strategy(StrategyBase):
         # 低位密集 + 获利盘低 -> 买入
         if prp < -0.05 and cyqk_c < 0.3 and pos.available <= 0:
             target_qty = self._calc_position(context, 0.95)
-            self.buy(context, target_qty)
+            self.buy(context, slice, target_qty)
         # 高位密集 + 获利盘高 -> 卖出
         elif prp > 0.05 and cyqk_c > 0.8 and pos.available > 0:
-            self.sell_all(context)
+            self.sell_all(context, slice)
 
     def _calc_position(self, context, pct: float) -> int:
         price = context.get_price(context.symbol)
@@ -258,9 +258,9 @@ class Composite_Strategy(StrategyBase):
         # 综合判断
         if timing_score >= 2 and prp < 0.05 and coin_type == "硬币型" and pos.available <= 0:
             target_qty = self._calc_position(context, 0.95)
-            self.buy(context, target_qty)
+            self.buy(context, slice, target_qty)
         elif timing_score <= -2 and pos.available > 0:
-            self.sell_all(context)
+            self.sell_all(context, slice)
 
     def _calc_timing_score(self, hist: pd.DataFrame) -> int:
         """计算择时信号综合得分"""

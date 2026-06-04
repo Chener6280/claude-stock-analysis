@@ -1,0 +1,28 @@
+{
+  "code": "600519",
+  "name": "贵州茅台",
+  "generated_at": "2026-06-04T10:30:00+08:00",
+  "overall_status": "partial",
+  "source_status": {
+    "tencent_quote": "success",
+    "mootdx_klines": "skipped",
+    "eastmoney_reports": "partial",
+    "akshare_collector": "success",
+    "baidu_concepts": "skipped",
+    "cninfo_announcements": "skipped"
+  },
+  "critical_warnings": [
+    "cninfo_announcements status=skipped; related conclusions must be downgraded"
+  ],
+  "missing_sections": [
+    "market_klines",
+    "announcements",
+    "sector_and_fund_flow"
+  ],
+  "allowed_confidence": {
+    "valuation": "medium",
+    "technical": "low",
+    "fundamental": "low",
+    "event": "low"
+  }
+}

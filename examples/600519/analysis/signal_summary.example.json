@@ -1,0 +1,9 @@
+{
+  "code": "600519",
+  "name": "贵州茅台",
+  "market_signal": [],
+  "sector_signal": [],
+  "stock_signal": [],
+  "experimental_signal": [],
+  "summary_method": "category_weighted_not_signal_count_voting"
+}

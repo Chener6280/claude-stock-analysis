@@ -1,161 +1,146 @@
-# Claude A股股票分析工具包
+# Claude A 股股票分析工具包
 
-本仓库整合了 Claude Code 的 A 股股票深度分析工具，包含：
+本项目是一个面向 A 股单票研究的 Claude Code 工具包。v0.2 的核心变化是把原先的“巨型 prompt 控制流”下沉为可运行、可复现、可审计的 Python pipeline：数据先结构化落盘，再由 Claude 读取证据包生成报告。
 
-- **stock-analysis** — Claude Code 自定义命令，用于生成个股深度研报（PPT / Word / PDF 三格式输出）
-  - 新增：Kronos AI 技术分析与预测、筹码分布分析、策略回测验证、择时信号（RSRS/QRS/HT/HHT+ML）、行为金融因子
-- **a-stock-data** — Claude Code Skill，A股全栈数据工具包，覆盖行情/研报/信号/新闻/财务/公告六层数据源
-- **tools/** — 配套工具脚本（防弹窗环境、Markdown 转 PPT/Word/PDF、字体隔离、择时信号、筹码分析、行为金融因子、Kronos AI 预测、回测框架）
+> 本项目仅用于投研流程自动化和信息整理，不构成任何投资建议。A 股非官方接口可能存在字段漂移、频控、临时失效和数据口径变化，精确数字必须以落盘证据和原始数据源为准。
 
 ## 快速安装
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/claude-stock-analysis.git
+git clone https://github.com/Chener6280/claude-stock-analysis.git
 cd claude-stock-analysis
+python3 -m pip install -r requirements.txt
 ./install.sh
 ```
 
-`install.sh` 默认安装到 `~/.claude/stock-tools/`，并自动配置 `fonts.conf` 中的绝对路径。
-
-## 手动安装
-
-### 1. 安装 Python 依赖
+开发依赖：
 
 ```bash
-pip install weasyprint markdown python-pptx python-docx mootdx akshare requests pandas stockstats numpy scikit-learn --break-system-packages
-
-# 如需使用 Kronos AI 预测，还需安装 torch（根据 CUDA 版本选择）
-# pip install torch torchvision
+python3 -m pip install -r requirements-dev.txt
 ```
 
-### 2. 复制 Claude Code 配置
+Kronos 是可选增强功能，不默认安装：
 
 ```bash
-# 复制 skill
-cp -R skills/a-stock-data ~/.claude/skills/
-
-# 复制 command
-cp commands/stock-analysis.md ~/.claude/commands/
-```
-
-### 3. 复制工具脚本
-
-```bash
-mkdir -p ~/.claude/stock-tools
-cp -R tools/* ~/.claude/stock-tools/
-mkdir -p ~/.claude/stock-tools/fonts
-```
-
-### 4. 准备中文字体
-
-将中文字体文件复制到 `~/.claude/stock-tools/fonts/`：
-
-```bash
-cp /System/Library/Fonts/PingFang.ttc ~/.claude/stock-tools/fonts/    # macOS 示例
-cp /usr/share/fonts/truetype/noto/*.ttf ~/.claude/stock-tools/fonts/  # Linux 示例
-```
-
-> **注意**：字体文件体积较大，未包含在本仓库中，请自行准备。常用字体：PingFang（苹方）、STHeiti（华文黑体）、Source Han Sans（思源黑体）。
-
-### 5. 配置 fonts.conf 路径
-
-编辑 `~/.claude/stock-tools/fonts.conf`，将 `__STOCK_TOOLS_DIR__` 替换为实际路径（如果你运行了 `install.sh`，这一步已自动完成）：
-
-```xml
-<dir>/Users/YOURNAME/.claude/stock-tools/fonts</dir>
-```
-
-### 6. 创建报告输出目录
-
-```bash
-mkdir -p ~/stock
+python3 -m pip install -r requirements-kronos.txt
 ```
 
 ## 使用方式
 
-在 Claude Code 中输入：
+直接运行 pipeline：
 
-```
-/stock-analysis 股票名称 股票代码
+```bash
+python3 -m astock_pipeline run --code 600519 --name 贵州茅台 --output ~/stock/贵州茅台 --skip-kronos
 ```
 
-例如：
+也可以分阶段运行：
 
+```bash
+python3 -m astock_pipeline collect --code 600519 --name 贵州茅台
+python3 -m astock_pipeline analyze --code 600519 --name 贵州茅台
+python3 -m astock_pipeline render --code 600519 --name 贵州茅台
 ```
+
+Claude Code 命令入口仍保留：
+
+```text
 /stock-analysis 贵州茅台 600519
 ```
 
-Claude 会自动：
-1. 采集实时行情、财务数据、研报、新闻等
-2. 生成 18,000-40,000 字的深度研报
-3. 输出 PPT、Word、PDF 三种格式到 `~/stock/股票名称/`
+该命令现在只负责调用 pipeline、读取证据包、生成报告，不再承担完整数据采集控制流。
+
+## 输出结构
+
+```text
+~/stock/股票名称/
+  data/
+    raw/
+    normalized/
+  quality/
+    source_health.json
+  analysis/
+    evidence_pack.md
+    signal_summary.json
+    backtest_summary.json
+  report/
+    report.md
+```
+
+所有原始采集结果都带有：
+
+- `meta.source`
+- `meta.fetched_at`
+- `meta.status`
+- `meta.schema_version`
+- `meta.warnings`
+- `meta.errors`
+
+任一数据源失败不会中断全流程；失败源会进入 `quality/source_health.json`，并在 `analysis/evidence_pack.md` 中提示报告不得写确定性结论。
+
+## 安装脚本做什么
+
+`install.sh` 会真实执行以下动作：
+
+- 创建 `~/.claude/skills`
+- 创建 `~/.claude/commands`
+- 创建 `~/.claude/stock-tools`
+- 复制 `skills/a-stock-data`
+- 复制 `commands/stock-analysis.md`
+- 复制 `tools/*`
+- 安装 `requirements.txt`
+
+脚本不会复制字体文件。字体只需要在本机准备：
+
+- macOS：优先使用 PingFang / STHeiti
+- Linux：优先使用 Noto Sans CJK / Source Han Sans
+
+`tools/fonts.conf` 只作为 fontconfig 隔离配置使用，避免文档渲染扫描系统字体时触发 GUI 或安全弹窗。
 
 ## 仓库结构
 
-```
-.
-├── commands/
-│   └── stock-analysis.md          # Claude Code 自定义命令
-├── skills/
-│   └── a-stock-data/
-│       └── SKILL.md               # A股数据工具包 Skill
-├── tools/
-│   ├── stock_guard.sh             # 防弹窗环境守卫脚本
-│   ├── safe_python.sh             # 安全 Python 包装器
-│   ├── md_to_ppt.py               # Markdown → PPT
-│   ├── md_to_docx.py              # Markdown → Word
-│   ├── docx_to_pdf.py             # Word → PDF（无弹窗）
-│   ├── md_to_pdf.py               # Markdown → PDF（备用）
-│   ├── anti_popup.py              # 弹窗拦截辅助
-│   ├── fonts.conf                 # fontconfig 隔离配置
-│   ├── rsrs_signal.py             # RSRS 择时信号（光大证券）
-│   ├── qrs_signal.py              # QRS 改进版 RSRS（中金公司）
-│   ├── ht_signal.py               # HT 希尔伯特变换信号（招商证券）
-│   ├── hht_ml_signal.py           # HHT+ML 择时信号（招商证券）
-│   ├── timing_signals_summary.py  # 择时信号汇总（RSRS/QRS/HT 共识）
-│   ├── chip_factor.py             # 筹码分布因子（广发证券 ASR/CYQK_C/CKDW/PRP）
-│   ├── chip_distribution_fetcher.py # 筹码分布数据获取
-│   ├── behavior_factors.py        # 行为金融因子（球队硬币/STR/STV）
-│   ├── kronos_stock_predict.py    # Kronos AI 预测（AAAI 2026）
-│   ├── enhanced_sentiment_fetcher.py # 增强舆情获取
-│   ├── collect_structured_enhanced.py # 增强结构化数据采集
-│   ├── backtest_strategy.py       # 回测策略框架
-│   ├── backtest_runner.py         # 回测执行器
-│   ├── backtest_brokerage.py      # 回测经纪商模拟
-│   ├── backtest_portfolio.py      # 回测组合管理
-│   ├── backtest_datafeed.py       # 回测数据喂入
-│   └── backtest_analyzer.py       # 回测绩效分析
-├── install.sh                     # 一键安装脚本
-└── README.md                      # 本文件
+```text
+astock_pipeline/        # v0.2 Python pipeline
+  collectors/           # 数据源适配器，失败时返回 failed SourceResult
+  schemas/              # Pydantic schema
+  storage/              # JSON/parquet/sqlite 存储辅助
+  quality/              # 数据质量报告
+  report/               # evidence pack 和 Markdown 报告
+  signals/              # 大盘/行业/个股/实验性信号分组
+  backtest/             # 回测摘要与降权规则
+  pipeline/             # collect/analyze/render/run 编排
+commands/
+  stock-analysis.md     # 轻量 Claude Code 入口
+  archive/              # v0.1 巨型流程归档
+skills/
+  a-stock-data/
+tools/
+  legacy/               # 旧采集脚本暂存
+tests/
+examples/
 ```
 
-## 跨机器同步
+## 数据源与降级
 
-本仓库的设计目标就是方便在多台电脑间同步。在新电脑上只需：
+当前 v0.2 基线包含以下 collector：
+
+- 腾讯行情：实时行情和估值快照，网络失败时记为 `failed`
+- 东方财富研报：研报列表，接口无返回时记为 `partial`
+- akshare：个股基础信息，依赖安装或接口失败时记为 `failed`
+- mootdx、百度、巨潮：先以 `skipped` 形式接入，保留适配器边界，避免报告误写确定性结论
+
+AnySearch、iwencai、Kronos、外部回测服务都属于可选增强功能，不作为基础安装依赖。真实 API key、cookie、模型路径请放在本地环境或 `.env` 中，不要提交到仓库。
+
+## 测试
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/claude-stock-analysis.git
-cd claude-stock-analysis
-./install.sh
-# 复制字体文件到 ~/.claude/stock-tools/fonts/
+ruff check .
+pytest
+python3 -m astock_pipeline --help
+python3 -m astock_pipeline collect --code 600519 --name 贵州茅台 --skip-kronos --skip-backtest
+python3 -m astock_pipeline run --code 600519 --name 贵州茅台 --skip-kronos
 ```
 
-## 注意事项
-
-- **macOS 安全弹窗**：工具包已做 fontconfig 隔离，避免 weasyprint 扫描系统字体目录触发 macOS 安全通知。如仍遇到弹窗，请检查 `fonts.conf` 中的路径是否正确。
-- **docx2pdf 已禁用**：为避免 Microsoft Word GUI 弹窗，所有脚本已屏蔽 `docx2pdf` 模块，PDF 转换优先使用 `weasyprint` 或 `LibreOffice --headless`。
-- **子 Agent 限制**：stock-analysis 明确不使用子 Agent 执行，因为子 Agent 不继承 MCP 工具权限且会触发 macOS TCC 弹窗。
-
-## 数据来源
-
-- 行情：mootdx、腾讯财经 API
-- 研报：东方财富 reportapi、akshare、iwencai
-- 信号：同花顺热点/北向、百度股市通、龙虎榜、RSRS/QRS/HT/HHT+ML 择时、筹码分布因子、行为金融因子
-- 新闻：akshare、财联社
-- 财务：mootdx finance、F10
-- 公告：巨潮 cninfo
-- AI 预测：Kronos 金融 K 线基础模型（需自行安装 Kronos 项目）
-- 回测：内置多策略历史回测框架（MA金叉/KDJ/布林带/量能突破/缠论）
+单元测试不依赖真实网络，外部接口通过 mock 或离线模式验证。
 
 ## License
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 增强舆情采集脚本
-参考 ZhuLinsen/daily_stock_analysis 的 search_service 模块设计
+参考外部历史 search_service 模块设计
 
 增强点（相比 stock-analysis 原有舆情采集）：
 1. 时间窗口过滤：支持最近 24h/7d/30d 的精准新闻检索

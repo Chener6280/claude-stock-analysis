@@ -89,7 +89,7 @@ def fetch_chip_eastmoney_api(code: str, market: str = "0") -> Optional[Dict[str,
 
 
 def analyze_chip_status(chip: Dict[str, Any], current_price: float) -> Dict[str, Any]:
-    """分析筹码状态（参考 ZhuLinsen/daily_stock_analysis 的 ChipDistribution.get_chip_status）"""
+    """分析筹码状态（参考外部历史 ChipDistribution.get_chip_status 思路）"""
     result = {}
 
     profit_ratio = chip.get("profit_ratio")

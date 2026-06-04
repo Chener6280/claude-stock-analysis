@@ -1,0 +1,11 @@
+requests
+pandas
+numpy
+pydantic
+akshare
+mootdx
+stockstats
+markdown
+python-pptx
+python-docx
+weasyprint

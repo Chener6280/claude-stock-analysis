@@ -1,0 +1,1 @@
+"""Signal calculation and summarization."""

@@ -1,0 +1,1 @@
+DEFAULT_STRATEGIES = ["MA_Cross", "RSRS", "QRS", "HT"]
